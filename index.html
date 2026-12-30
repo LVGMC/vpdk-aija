@@ -6,179 +6,58 @@
 <title>VPDK Aija | Kolektīva portāls</title>
 <meta name="description" content="VPDK Aija iekšējais kolektīva portāls">
 <meta name="robots" content="noindex,nofollow">
-<style>
-:root{--forest:#183d32;--forest2:#245444;--sage:#dce8dc;--cream:#f6f1e5;--paper:#fffdf8;--red:#a43d36;--gold:#c69b48;--ink:#24332c;--muted:#68756d;--line:#d9dfd3;--shadow:0 12px 32px #183d3212}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--forest2)}button,input,textarea,select{font:inherit}button{cursor:pointer}
-.topline{height:7px;background:repeating-linear-gradient(90deg,var(--red) 0 24px,var(--gold) 24px 30px,var(--forest) 30px 54px,#f3e7c9 54px 60px)}
-header{background:linear-gradient(115deg,#14372e 0%,#245444 58%,#8c713e 150%);color:white;position:relative;overflow:hidden}
-header:after{content:"✳  ✳  ✳  ✳  ✳";position:absolute;right:4%;top:12%;font-size:clamp(2rem,7vw,5rem);letter-spacing:.4em;color:#ffffff12;white-space:nowrap;transform:rotate(-12deg)}
-.hero{max-width:1180px;margin:auto;padding:2.5rem 1.25rem 2.3rem;display:flex;align-items:end;justify-content:space-between;gap:2rem;position:relative;z-index:1}
-.eyebrow{text-transform:uppercase;letter-spacing:.2em;font-size:.75rem;color:#e5c987;font-weight:750}.hero h1{font-size:clamp(2.4rem,6vw,4.7rem);line-height:1;margin:.35rem 0 .6rem;letter-spacing:-.04em}.hero p{margin:0;color:#e2ebe4;font-size:1.05rem}
-.hero-mark{font-size:5.5rem;line-height:1;color:#e4c47d;opacity:.9}
-nav{position:sticky;top:0;z-index:10;background:#102e27;box-shadow:0 4px 16px #102e2730}
-.navinner{max-width:1180px;margin:auto;padding:.45rem 1rem;display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
-nav a{color:#eaf0e8;text-decoration:none;padding:.62rem .9rem;border-radius:8px;font-size:.92rem;font-weight:650}nav a:hover,nav a:focus{background:#ffffff18}nav a.active{background:#e2c47d;color:#17372e}
-.page-section{display:none;margin:0;min-height:55vh}.page-section.active{display:block}.page-home{display:none}.page-home.active{display:block}
-.navspacer{flex:1}.authbtn,.primary{border:0;border-radius:9px;background:var(--gold);color:#182d25;padding:.65rem 1rem;font-weight:750}.authbtn:hover,.primary:hover{filter:brightness(1.07)}
-.status{font-size:.82rem;color:#dce8dc;margin-right:.6rem}
-main{max-width:1180px;margin:auto;padding:1.5rem 1.1rem 4rem}
-.welcome{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:.5rem 0 1.7rem}.welcome h2{margin:0;font-size:1.35rem}.welcome p{margin:.2rem 0;color:var(--muted)}
-.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem}
-.quick a{display:flex;align-items:center;gap:.9rem;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem;color:var(--ink);box-shadow:var(--shadow);transition:.2s}
-.quick a:hover{transform:translateY(-2px);border-color:#a9bda9}.qicon{width:44px;height:44px;display:grid;place-items:center;background:var(--sage);border-radius:12px;font-size:1.35rem}.quick b{display:block}.quick small{color:var(--muted)}
-section{scroll-margin-top:85px;margin:2.3rem 0}
-.sectionhead{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem}.sectionhead:after{content:"";height:1px;background:var(--line);flex:1}.sectionhead h2{margin:0;font-size:1.55rem;color:var(--forest)}
-.sub{color:var(--muted);margin:-.55rem 0 1rem;font-size:.94rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
-.upcoming-list{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin:0 0 1.4rem}
-.upcoming-title{font-size:1rem;font-weight:750;color:var(--forest);padding:.85rem 1rem;border-bottom:1px solid var(--line);background:#f0f4ed}
-.upcoming-item{display:grid;grid-template-columns:92px minmax(0,1fr) auto;align-items:center;gap:.8rem;padding:.7rem 1rem;border-bottom:1px solid var(--line)}
-.upcoming-item:last-child{border-bottom:0}.upcoming-date{font-weight:750;color:var(--red);font-size:.9rem}.upcoming-name{font-weight:700;color:var(--ink)}.upcoming-kind{font-size:.82rem;color:var(--muted)}.upcoming-days{font-size:.82rem;color:var(--forest2);white-space:nowrap;background:var(--sage);padding:.25rem .55rem;border-radius:20px}
-@media(max-width:520px){.upcoming-item{grid-template-columns:75px minmax(0,1fr);gap:.5rem}.upcoming-days{grid-column:2;justify-self:start;margin-top:-.25rem}}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;box-shadow:var(--shadow);margin-bottom:.8rem}
-.card h3{margin:.2rem 0 .45rem;color:var(--forest);font-size:1.1rem}.when{font-size:.83rem;color:var(--red);font-weight:750;letter-spacing:.02em}.empty{color:var(--muted);text-align:center;padding:1.5rem}
-.search{width:100%;padding:.8rem 1rem;border:1px solid var(--line);border-radius:10px;background:white;margin:.4rem 0 1rem}
-.filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}.filters button{border:1px solid #9db19e;border-radius:30px;background:transparent;color:var(--forest);padding:.45rem .9rem}.filters button.active{background:var(--forest);color:white}
-.month{margin:1rem 0}.month h3{font-size:1rem;color:var(--forest);border-bottom:1px solid var(--line);padding-bottom:.35rem}.month ul{list-style:none;padding:0;margin:.3rem 0}.month li{display:flex;gap:.8rem;padding:.45rem .6rem;border-radius:7px}.month li:nth-child(odd){background:#edf2e9}.month .d{font-weight:750;color:var(--red);min-width:3.5rem}.month .k{margin-left:auto;color:var(--muted);font-size:.85rem}.today{outline:1px solid var(--gold);background:#fff5d9!important}
-.albums{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}.album{padding:0;overflow:hidden}.album img{width:100%;height:160px;object-fit:cover}.album .body{padding:1rem}
-.admin-panel{display:none;background:#e8f0e5;border:1px solid #b8cbb8;border-radius:14px;padding:1rem;margin:1.5rem 0}.admin-panel.visible{display:block}.admin-panel h3{margin:.1rem 0 .6rem;color:var(--forest)}.admin-actions{display:flex;gap:.5rem;flex-wrap:wrap}.admin-actions button{border:1px solid var(--forest);border-radius:8px;background:white;color:var(--forest);padding:.55rem .8rem;font-weight:650}
-footer{text-align:center;color:var(--muted);padding:2rem 1rem 2.5rem;border-top:1px solid var(--line);font-size:.9rem}
-.modalback{display:none;position:fixed;inset:0;background:#10251fbb;z-index:30;align-items:center;justify-content:center;padding:1rem}.modalback.open{display:flex}.modal{width:min(420px,100%);background:var(--paper);border-radius:16px;padding:1.5rem;box-shadow:0 20px 70px #0005}.modal h2{margin:.1rem 0 .3rem;color:var(--forest)}.modal p{color:var(--muted);font-size:.9rem}.field{display:block;margin:.9rem 0}.field span{display:block;font-weight:700;font-size:.88rem;margin-bottom:.3rem}.field input{width:100%;padding:.75rem;border:1px solid var(--line);border-radius:8px}.modalfoot{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.1rem}.close{border:0;background:transparent;color:var(--muted);font-size:1.3rem}
-@media(max-width:680px){.hero{padding:2rem 1rem}.hero-mark{font-size:3.5rem}.quick{grid-template-columns:1fr}.welcome{align-items:flex-start;flex-direction:column}.navinner{gap:0}nav a{padding:.55rem .65rem;font-size:.85rem}.navspacer{display:none}.status{margin-left:auto}}
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='%23c69b48'%3E%E2%9C%B3%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+<script>
+  // Tēma pirms renderēšanas, lai nav zibšņa
+  try {
+    var t = localStorage.getItem("vpdk-theme");
+    if (t) document.documentElement.dataset.theme = t;
+    else if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+  } catch (e) {}
+</script>
 </head>
 <body>
-<div class="topline"></div>
-<header><div class="hero"><div><div class="eyebrow">Kolektīva iekšējais portāls</div><h1>VPDK Aija</h1><p>Deja · Tradīcijas · Kopā būšana</p></div><div class="hero-mark" aria-hidden="true">✳</div></div></header>
-<nav><div class="navinner">
-<a href="#sakums" data-page="sakums">Sākums</a><a href="#aktuali" data-page="aktuali">Aktuāli</a><a href="#pasakumi" data-page="pasakumi">Pasākumi</a><a href="#jubilari" data-page="jubilari">Jubilāri</a><a href="#albumi" data-page="albumi">Albumi</a>
-<span class="navspacer"></span><span class="status" id="auth-status">Skatīšanās režīms</span><button class="authbtn" id="login-open">Ielogoties</button>
-</div></nav>
-<main id="sakums">
-<div id="page-sakums" class="page-home">
-<div class="welcome"><div><h2>Sveicināti, dejotāji!</h2><p>Viss svarīgais kolektīvam vienuviet.</p></div></div>
-<div class="quick">
-<a href="#aktuali" data-page="aktuali"><span class="qicon">📣</span><span><b>Jaunumi</b><small>Aktuālā informācija</small></span></a>
-<a href="#pasakumi" data-page="pasakumi"><span class="qicon">🗓️</span><span><b>Kalendārs</b><small>Mēģinājumi un koncerti</small></span></a>
-<a href="#albumi" data-page="albumi"><span class="qicon">📷</span><span><b>Foto galerijas</b><small>Kopīgie piedzīvojumi</small></span></a>
-</div>
-<div class="admin-panel" id="admin-panel"><h3>Administrēšana</h3><p id="admin-message">Administratora piekļuve ir aktīva.</p><div class="admin-actions"><button type="button" id="add-news">Pievienot jaunumu</button><button type="button" id="add-event">Pievienot pasākumu</button><button type="button" id="logout">Iziet no konta</button></div><p><small>Šī ir saskarnes sagatave. Datu saglabāšana un piekļuves tiesības jānodrošina servera pusē.</small></p></div>
-</div>
-<section id="aktuali" class="page-section"><div class="sectionhead"><h2>Aktuāli</h2></div><p class="sub">Kolektīva jaunumi un svarīgākā informācija</p><div id="aktuali-list"></div></section>
-<section id="pasakumi" class="page-section"><div class="sectionhead"><h2>Pasākumi</h2></div><p class="sub">Mēģinājumi, koncerti, skates un kopīgi notikumi</p><div id="pasakumi-list"></div></section>
-<section id="jubilari" class="page-section"><div class="sectionhead"><h2>Jubilāri</h2></div><p class="sub">Tuvākie svētki un kolektīva jubilāru kalendārs</p><div class="upcoming-list" id="next5"><div class="upcoming-title">Tuvākie jubilāri</div></div>
-<input class="search" id="search" type="search" placeholder="Meklēt pēc vārda…" aria-label="Meklēt jubilāru">
-<div class="filters"><button type="button" data-filter="all" class="active">Visi</button><button type="button" data-filter="vardadiena">Vārda dienas</button><button type="button" data-filter="dzimsdiena">Dzimšanas dienas</button></div><div id="months"></div><p class="empty" id="no-results" hidden>Neviens ieraksts nav atrasts.</p></section>
-<section id="albumi" class="page-section"><div class="sectionhead"><h2>Albumi</h2></div><p class="sub">Fotogrāfijas no koncertiem, skatēm un kolektīva pasākumiem</p><div class="albums" id="albumi-list"></div></section>
-</main>
-<footer>VPDK Aija · Iekšējai lietošanai</footer>
-<div class="modalback" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title"><div class="modal">
-<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="login-title">Ielogoties</h2><button class="close" id="login-close" aria-label="Aizvērt">×</button></div>
-<p>Ielogojieties ar kolektīva piešķirto kontu.</p>
-<label class="field"><span>E-pasts</span><input id="email" type="email" autocomplete="username" placeholder="vards@epasts.lv"></label>
-<label class="field"><span>Parole</span><input id="password" type="password" autocomplete="current-password" placeholder="Parole"></label>
-<div id="login-error" style="color:#a43d36;font-size:.88rem" aria-live="polite"></div>
-<div class="modalfoot"><button class="close" id="cancel-login">Atcelt</button><button class="primary" id="login-submit">Ielogoties</button></div>
-</div></div>
-<script>
-"use strict";
-/*
-  DROŠAS AUTENTIFIKĀCIJAS PIEZĪME:
-  Šī HTML lapa ir vizuāls un funkcionāls priekšgals. Lai lietotāji tiešām
-  varētu droši ielogoties, vajadzīgs servera autentifikācijas pakalpojums.
-  Nekad neglabā administratora paroli HTML/JavaScript kodā.
-  Zemāk paredzēta Supabase integrācija; ievieto sava projekta URL un anon key.
-*/
-const SUPABASE_URL = "IEVIETO_SAVU_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "IEVIETO_SAVU_SUPABASE_ANON_KEY";
-let supabaseClient = null, currentUser = null, isAdmin = false;
+<div class="topline" aria-hidden="true"></div>
 
-const AKTUALI = [
-  // { datums:"2027-01-15", virsraksts:"Jaunums", teksts:"Informācija dejotājiem." }
-];
-const PASAKUMI = [
-  // { datums:"2027-02-20", laiks:"18:00", nosaukums:"Koncerts", vieta:"Kultūras nams", teksts:"" }
-];
-const ALBUMI = [
-  // { nosaukums:"Koncerts 2026", saite:"https://...", bilde:"", teksts:"" }
-];
-const VARDADIENAS = [
-[9,1,"Kaspars"],[14,1,"Roberts"],[21,1,"Agnese"],[27,1,"Ilze"],[12,3,"Aija"],[16,3,"Guntars"],[28,3,"Gunta"],[23,4,"Juris"],[18,5,"Inese"],[19,6,"Viktors"],[1,7,"Intars"],[4,7,"Sandis"],[14,7,"Oskars M."],[14,7,"Oskars E."],[21,8,"Linda"],[1,9,"Iluta"],[14,9,"Sanita"],[14,9,"Santa"],[15,9,"Sandra Z."],[15,9,"Sandra G."],[22,9,"Māris"],[1,10,"Zanda"],[27,11,"Lauris"],[3,12,"Jogita"],[24,12,"Ieva"],[28,12,"Inga"],[30,12,"Dāvids"],[31,12,"Silvis"]
-];
-const DZIMSDIENAS = [
-[6,1,"Aija"],[10,1,"Zanda"],[14,1,"Roberts"],[26,1,"Ilze"],[26,1,"Agnese"],[4,2,"Jogita"],[9,3,"Sandis"],[10,3,"Juris"],[3,4,"Juris Brauca"],[12,4,"Iluta"],[26,4,"Lauris"],[3,5,"Linda"],[12,5,"Māris"],[19,5,"Sanita"],[20,5,"Sandra G."],[6,6,"Oskars M."],[6,6,"Santa"],[14,6,"Kaspars"],[1,7,"Intars"],[12,8,"Inese"],[12,8,"Oskars E."],[12,8,"Ieva"],[9,9,"Gunta"],[29,10,"Lelde"],[20,11,"Sandra Z."],[6,12,"Viktors"]
-];
-const MONTHS=["janvāris","februāris","marts","aprīlis","maijs","jūnijs","jūlijs","augusts","septembris","oktobris","novembris","decembris"];
-const MONTHS_GEN=["janvāra","februāra","marta","aprīļa","maija","jūnija","jūlija","augusta","septembra","oktobra","novembra","decembra"];
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmtDate=iso=>{const [y,m,d]=iso.split("-").map(Number);return `${d}. ${MONTHS_GEN[m-1]} ${y}.`;};
-function showPage(page){
- const allowed=["sakums","aktuali","pasakumi","jubilari","albumi"];
- if(!allowed.includes(page)) page="sakums";
- document.querySelectorAll(".page-home,.page-section").forEach(el=>el.classList.remove("active"));
- const view=document.getElementById(page==="sakums"?"page-sakums":page);
- if(view)view.classList.add("active");
- document.querySelectorAll("nav a[data-page]").forEach(a=>{
-  const active=a.dataset.page===page;
-  a.classList.toggle("active",active);
-  if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
- });
- document.title=(page==="sakums"?"Sākums":({aktuali:"Aktuāli",pasakumi:"Pasākumi",jubilari:"Jubilāri",albumi:"Albumi"}[page]))+" | VPDK Aija";
- window.scrollTo({top:0,behavior:"instant"});
-}
-document.querySelectorAll("a[data-page]").forEach(a=>a.addEventListener("click",e=>{
- e.preventDefault();
- const page=a.dataset.page;
- history.replaceState(null,"","#"+page);
- showPage(page);
-}));
-window.addEventListener("hashchange",()=>showPage(location.hash.slice(1)||"sakums"));
-showPage(location.hash.slice(1)||"sakums");
-function render(){
- document.getElementById("aktuali-list").innerHTML=AKTUALI.length?[...AKTUALI].sort((a,b)=>b.datums.localeCompare(a.datums)).map(x=>`<article class="card"><div class="when">${esc(fmtDate(x.datums))}</div><h3>${esc(x.virsraksts)}</h3><p>${esc(x.teksts)}</p></article>`).join(""):'<div class="card empty">Jaunumu vēl nav. Informācija tiks papildināta.</div>';
- const todayISO=new Date().toLocaleDateString("sv-SE");
- const upcoming=PASAKUMI.filter(x=>x.datums>=todayISO).sort((a,b)=>a.datums.localeCompare(b.datums));
- document.getElementById("pasakumi-list").innerHTML=upcoming.length?upcoming.map(x=>`<article class="card"><div class="when">${esc(fmtDate(x.datums))}${x.laiks?" · "+esc(x.laiks):""}</div><h3>${esc(x.nosaukums)}</h3>${x.vieta?`<p><b>Vieta:</b> ${esc(x.vieta)}</p>`:""}${x.teksts?`<p>${esc(x.teksts)}</p>`:""}</article>`).join(""):'<div class="card empty">Tuvākie pasākumi vēl nav pievienoti.</div>';
- document.getElementById("albumi-list").innerHTML=ALBUMI.length?ALBUMI.map(x=>`<article class="card album">${x.bilde?`<img src="${esc(x.bilde)}" alt="${esc(x.nosaukums)}" loading="lazy">`:""}<div class="body"><h3>${esc(x.nosaukums)}</h3>${x.teksts?`<p>${esc(x.teksts)}</p>`:""}<a href="${esc(x.saite)}" target="_blank" rel="noopener">Atvērt albumu →</a></div></article>`).join(""):'<div class="card empty">Albumi vēl nav pievienoti.</div>';
-}
-const ALL=[...VARDADIENAS.map(([d,m,name])=>({d,m,name,kind:"vardadiena",label:"vārda diena"})),...DZIMSDIENAS.map(([d,m,name])=>({d,m,name,kind:"dzimsdiena",label:"dzimšanas diena"}))];
-const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-function nextDate(x){let d=new Date(today.getFullYear(),x.m-1,x.d);if(d<today)d=new Date(today.getFullYear()+1,x.m-1,x.d);return d;}
-const sorted=ALL.map(x=>({...x,days:Math.round((nextDate(x)-today)/86400000)})).sort((a,b)=>a.days-b.days||a.name.localeCompare(b.name,"lv"));
-document.getElementById("next5").innerHTML=`<div class="upcoming-title">Tuvākie jubilāri</div>`+sorted.slice(0,5).map(x=>`<div class="upcoming-item"><span class="upcoming-date">${String(x.d).padStart(2,"0")}. ${MONTHS_GEN[x.m-1]}</span><span><span class="upcoming-name">${esc(x.name)}</span><br><span class="upcoming-kind">${x.label}</span></span><span class="upcoming-days">${x.days===0?"Šodien":x.days===1?"Rīt":"Pēc "+x.days+" dienām"}</span></div>`).join("");
-let filter="all";
-function renderMonths(){const q=document.getElementById("search").value.trim().toLowerCase();const items=ALL.filter(x=>(filter==="all"||x.kind===filter)&&x.name.toLowerCase().includes(q));let out="";for(let m=1;m<=12;m++){const arr=items.filter(x=>x.m===m).sort((a,b)=>a.d-b.d||a.name.localeCompare(b.name,"lv"));if(!arr.length)continue;out+=`<div class="month"><h3>${MONTHS[m-1][0].toUpperCase()+MONTHS[m-1].slice(1)}</h3><ul>${arr.map(x=>`<li class="${x.d===today.getDate()&&x.m===today.getMonth()+1?"today":""}"><span class="d">${String(x.d).padStart(2,"0")}.${String(x.m).padStart(2,"0")}.</span><span>${esc(x.name)}</span><span class="k">${x.label}</span></li>`).join("")}</ul></div>`;}document.getElementById("months").innerHTML=out;document.getElementById("no-results").hidden=items.length>0;}
-document.getElementById("search").addEventListener("input",renderMonths);
-document.querySelectorAll(".filters button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filters button").forEach(x=>x.classList.remove("active"));b.classList.add("active");filter=b.dataset.filter;renderMonths();}));
-render();renderMonths();
+<header class="topbar">
+  <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Izvēlne">☰</button>
+  <a class="brand" href="#/sakums">
+    <span class="brand-mark" aria-hidden="true">✳</span>
+    <span class="brand-text"><strong>VPDK Aija</strong><small>Kolektīva portāls</small></span>
+  </a>
+  <div class="global-search" id="global-search-wrap" hidden>
+    <input id="global-search" type="search" placeholder="Meklēt jaunumos, pasākumos, biedros…" aria-label="Meklēt portālā" autocomplete="off">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+  <div class="topbar-actions">
+    <button class="icon-btn" id="theme-toggle" aria-label="Tumšais/gaišais režīms" title="Tumšais/gaišais režīms">◐</button>
+    <button class="icon-btn bell" id="bell" aria-label="Paziņojumi" title="Paziņojumi" hidden>🔔<span class="badge" id="bell-badge" hidden></span></button>
+    <span class="user-chip" id="user-chip" hidden></span>
+    <button class="btn btn-gold" id="login-open">Ielogoties</button>
+    <button class="btn btn-ghost-light" id="logout" hidden>Iziet</button>
+  </div>
+</header>
 
-const modal=document.getElementById("login-modal");
-function openLogin(){modal.classList.add("open");document.getElementById("email").focus();}
-function closeLogin(){modal.classList.remove("open");document.getElementById("login-error").textContent="";}
-document.getElementById("login-open").addEventListener("click",openLogin);
-document.getElementById("login-close").addEventListener("click",closeLogin);
-document.getElementById("cancel-login").addEventListener("click",closeLogin);
-modal.addEventListener("click",e=>{if(e.target===modal)closeLogin();});
-function setRole(user,admin){currentUser=user;isAdmin=!!admin;document.getElementById("auth-status").textContent=user?(admin?"Administrators":"Ielogojies"):"Skatīšanās režīms";document.getElementById("login-open").style.display=user?"none":"inline-block";document.getElementById("admin-panel").classList.toggle("visible",!!user&&isAdmin);}
-document.getElementById("logout").addEventListener("click",async()=>{if(supabaseClient)await supabaseClient.auth.signOut();setRole(null,false);});
-document.getElementById("login-submit").addEventListener("click",async()=>{
- const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
- const error=document.getElementById("login-error");
- if(!email||!password){error.textContent="Ievadi e-pastu un paroli.";return;}
- if(!supabaseClient){error.textContent="Autentifikācija vēl nav konfigurēta. Jāpievieno Supabase projekta URL un anon key kodā.";return;}
- const {data,error:authError}=await supabaseClient.auth.signInWithPassword({email,password});
- if(authError){error.textContent="Neizdevās ielogoties. Pārbaudi piekļuves datus.";return;}
- const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",data.user.id).single();
- if(profileError){await supabaseClient.auth.signOut();error.textContent="Lietotāja loma nav atrasta. Sazinies ar administratoru.";return;}
- setRole(data.user,profile.role==="admin");closeLogin();
-});
-document.getElementById("add-news").addEventListener("click",()=>alert("Nākamajā integrācijas solī šeit pieslēdzama jaunuma saglabāšana datubāzē."));
-document.getElementById("add-event").addEventListener("click",()=>alert("Nākamajā integrācijas solī šeit pieslēdzama pasākuma saglabāšana datubāzē."));
-(async()=>{
- if(SUPABASE_URL.startsWith("http")&&!SUPABASE_ANON_KEY.startsWith("IEVIETO")){
-  const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=async()=>{supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);const {data}=await supabaseClient.auth.getSession();if(data.session){const {data:p}=await supabaseClient.from("profiles").select("role").eq("id",data.session.user.id).single();setRole(data.session.user,p?.role==="admin");}};document.head.appendChild(s);
- }
-})();
-</script>
-</body></html>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav id="main-nav" aria-label="Galvenā navigācija"></nav>
+    <div class="sidebar-foot" id="sidebar-foot"></div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+  <main class="content" id="view" tabindex="-1">
+    <div class="loading">Ielādē…</div>
+  </main>
+</div>
+
+<footer class="footer">VPDK Aija · Iekšējai lietošanai · <span id="footer-date"></span></footer>
+
+<div id="modal-root"></div>
+<div id="lightbox-root"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

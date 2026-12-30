@@ -1,29 +1,54 @@
-# VPDK Aija — mājaslapa
+# VPDK „Aija” — kolektīva iekšējais portāls
 
-Viena statiska lapa (`index.html`) Vidējās paaudzes deju kolektīvam **Aija**:
-Aktuāli, Pasākumi, Jubilāri un Albumi. Darbojas bez servera un bez konta —
-biedriem pietiek ar vienu saiti (piemēram, GitHub Pages).
+Vidējās paaudzes deju kolektīva **Aija** iekšējās lietošanas mājaslapa:
+jaunumi, pasākumu kalendārs ar dalības atzīmēšanu, jubilāri, fotoalbumi,
+biedru saraksts un administrēšanas panelis. Saturu administrators maina
+pašā lapā — kods nav jālabo.
 
-## Kā labot saturu
+**Lapa:** https://lvgmc.github.io/vpdk-aija/
 
-Atver `index.html` un faila apakšā, `<script>` daļā, maini tikai masīvus
-sadaļā **"SATURA LABOŠANA"**. Jauns ieraksts = viena rinda starp `{ }`,
-atdalīta ar komatu. Piemēri jau ir komentāros pie katra masīva.
+## Kā tas darbojas
 
-- **AKTUALI** — jaunumi: `{ datums: "2027-01-15", virsraksts: "...", teksts: "..." }`
-  Rāda jaunākos pirmos.
-- **PASAKUMI** — `{ datums: "2027-02-20", laiks: "18:00", nosaukums: "...", vieta: "...", teksts: "..." }`
-  Rāda tikai gaidāmos pasākumus, tuvākos pirmos; pagājušie pazūd paši.
-- **ALBUMI** — `{ nosaukums: "...", saite: "https://...", bilde: "https://...", teksts: "..." }`
-  `bilde` nav obligāta; saite var būt uz Google Photos u. tml. albumu.
-- **VARDADIENAS / DZIMSDIENAS** — `[diena, mēnesis, "Vārds"]`, piemēram `[14, 1, "Roberts"]`.
-  Tuvākie 5 svētki un saraksts pa mēnešiem tiek aprēķināti automātiski.
+- **Frontend** — statiska lapa GitHub Pages (`index.html`, `assets/`).
+- **Backend** — [Supabase](https://supabase.com): autentifikācija (e-pasts + parole),
+  PostgreSQL datubāze un privāta fotogrāfiju krātuve (Storage).
+- **Lomas** — apmeklētājs (saturu neredz), kolektīva biedrs (skatās, atzīmē dalību),
+  administrators (pilna satura un lietotāju pārvaldība). Tiesības pārbauda
+  datubāze ar Row Level Security, nevis tikai paslēptas pogas.
 
-Datumi jāraksta formātā `GGGG-MM-DD`. Pēc labošanas saglabā failu un
-augšupielādē to tur, kur lapa publicēta (GitHub repozitorijā — commit/push).
+## Uzstādīšana (vienreizēja)
 
-## Piezīmes
+Detalizēti soli pa solim: **[docs/UZSTADISANA.md](docs/UZSTADISANA.md)**.
+Īsumā:
 
-- Galvenā bilde ir iestrādāta pašā failā (base64), tāpēc lapai pietiek ar vienu failu.
-- Lapā ir `noindex`, lai meklētājprogrammas to nerādītu — tā paredzēta biedriem.
-- Jubilāru saraksts: 28 vārda dienas un 26 dzimšanas dienas.
+1. Izveido Supabase projektu.
+2. SQL Editor palaid `supabase/schema.sql` (tabulas, tiesības, krātuve un
+   esošais jubilāru saraksts — 28 vārda dienas un 26 dzimšanas dienas).
+3. Izveido pirmo lietotāju un iecel viņu par administratoru (SQL piemērs
+   `schema.sql` beigās).
+4. `assets/config.js` ieraksti Supabase Project URL un anon public key.
+5. Biedrus uzaicini Supabase panelī (Authentication → Invite user), pēc tam
+   portāla administrēšanas panelī piešķir viņiem biedra lomu.
+
+Kamēr `assets/config.js` nav aizpildīts, lapa rāda uzstādīšanas norādes un
+esošo jubilāru sarakstu.
+
+## Failu struktūra
+
+```
+index.html              lapas karkass
+assets/styles.css       dizains (arī tumšais režīms, mobilā versija)
+assets/app.js           visa portāla loģika
+assets/config.js        Supabase adrese un anon atslēga (aizpildāma)
+supabase/schema.sql     datubāzes shēma, RLS politikas, Storage, sākuma dati
+docs/UZSTADISANA.md     uzstādīšanas un lietošanas instrukcija
+```
+
+## Drošība
+
+- Paroles un `service_role` atslēga nekad netiek liktas kodā vai repozitorijā.
+- `anon` atslēga `config.js` ir paredzēta pārlūkam — datus sargā RLS.
+- Fotogrāfijas un pielikumi glabājas privātā Storage bucket un tiek rādīti
+  ar īslaicīgām parakstītām saitēm tikai ielogojušamies biedriem.
+- Repo­zitorijs ir publisks: redzams ir kods un jubilāru sākuma saraksts,
+  bet portāla saturs bez konta nav pieejams.
