@@ -41,13 +41,13 @@ const DOW = ["Pirmdiena","Otrdiena","Trešdiena","Ceturtdiena","Piektdiena","Ses
 
 const state = {
   user: null, profile: null, page: "sakums", recovery: false,
-  data: { news: [], events: [], attendance: [], birthdays: [], members: [], albums: [],
+  data: { news: [], events: [], attendance: [], birthdays: [], members: [], albums: [], dances: [],
           photos: [], notifications: [], reads: [], profiles: [], invitations: [], attendanceCounts: [],
           audit: [], settings: {} },
   signed: new Map(), // storage_path -> signed URL
   ui: { newsQ: "", eventQ: "", eventType: "all", eventView: "list",
         calCursor: null, jubilQ: "", jubilFilter: "all", jubilSort: "next",
-        memberQ: "", adminTab: "parskats", albumId: null },
+        memberQ: "", danceQ: "", adminTab: "parskats", albumId: null },
 };
 const isAdmin = () => state.profile?.role === "admin" && state.profile?.is_active;
 const isMember = () => ["member","admin"].includes(state.profile?.role) && state.profile?.is_active;
@@ -142,7 +142,7 @@ async function loadData() {
       return data || [];
     });
   };
-  const [news, events, attendance, attendanceCounts, birthdays, members, albums, photos,
+  const [news, events, attendance, attendanceCounts, birthdays, members, albums, dances, photos,
          notifications, reads, settingsRows] = await Promise.all([
     q("news", x => x.order("published_at", { ascending: false })),
     q("events", x => x.order("starts_at", { ascending: true })),
@@ -153,6 +153,7 @@ async function loadData() {
     // publiskais skats ar vārdiem, lomām un fotogrāfijām.
     q(member ? "members" : "public_members", x => x.order("first_name")),
     q("albums", x => x.order("event_date", { ascending: false, nullsFirst: false })),
+    q("dances", x => x.order("sort_order").order("title")),
     q("album_photos", x => x.order("sort_order").order("created_at")),
     member ? q("notifications", x => x.order("created_at", { ascending: false }).limit(50))
            : Promise.resolve([]),
@@ -160,7 +161,7 @@ async function loadData() {
            : Promise.resolve([]),
     q("settings"),
   ]);
-  Object.assign(state.data, { news, events, attendance, attendanceCounts,
+  Object.assign(state.data, { news, events, attendance, attendanceCounts, dances,
     // Kamēr datubāzē nav publiskās skatīšanās tiesību, rāda esošo sarakstu.
     birthdays: birthdays.length ? birthdays : SEED_BIRTHDAYS,
     members, albums, photos, notifications, reads });
@@ -178,6 +179,7 @@ async function loadData() {
     resolvePaths(events, ["image_path", "attachment_path"]),
     resolvePaths(members, ["photo_path"]),
     resolvePaths(albums, ["cover_path"]),
+    resolvePaths(dances, ["video_path"]),
     resolvePaths(photos, ["storage_path"]),
   ]);
 }
@@ -198,11 +200,11 @@ async function notify(title, body, linkPage) {
 /* ---------- Navigācija un maršrutēšana ---------- */
 const PAGES = [
   ["sakums", "Sākums"], ["aktuals", "Aktuāli"], ["pasakumi", "Pasākumi"],
-  ["jubilari", "Jubilāri"], ["albumi", "Albumi"], ["biedri", "Biedri"],
+  ["dejas", "Dejas"], ["jubilari", "Jubilāri"], ["albumi", "Albumi"], ["biedri", "Biedri"],
 ];
 const MEMBER_PAGES = [["profils", "Mans profils"]];
 const OLD_HASH = { aktual: "aktuals", aktuals: "aktuals", sakums: "sakums",
-  pasakumi: "pasakumi", jubilari: "jubilari", albumi: "albumi", biedri: "biedri" };
+  pasakumi: "pasakumi", dejas: "dejas", jubilari: "jubilari", albumi: "albumi", biedri: "biedri" };
 function currentPageFromHash() {
   const h = location.hash.replace(/^#\/?/, "").split("?")[0];
   if (h === "admin") return "admin";
@@ -286,6 +288,16 @@ const ENTITY_FORMS = {
     { name: "extra_info", label: "Papildu informācija", type: "textarea" },
     { name: "image_path", label: "Attēls", type: "file", accept: "image/*", folder: "events" },
     { name: "attachment_path", label: "Pielikums (PDF, dokuments)", type: "file", folder: "events" },
+  ]},
+  dances: { table: "dances", label: "deju", page: "dejas", fields: [
+    { name: "title", label: "Dejas nosaukums", type: "text", required: true },
+    { name: "choreographer", label: "Horeogrāfs", type: "text" },
+    { name: "music", label: "Mūzika", type: "text" },
+    { name: "description", label: "Apraksts", type: "textarea" },
+    { name: "video_path", label: "Video fails (MP4/WebM, līdz 50 MB)", type: "file",
+      accept: "video/*", folder: "dances" },
+    { name: "video_url", label: "Vai video saite (YouTube / Vimeo)", type: "url",
+      hint: "Ja video jau ir YouTube, ielīmē saiti — fails nav jāaugšupielādē." },
   ]},
   birthdays: { table: "birthdays", label: "jubilāru", page: "jubilari", fields: [
     { name: "full_name", label: "Vārds un uzvārds", type: "text", required: true },
@@ -474,6 +486,7 @@ const QUICK_LINKS = [
   ["aktuals", "📣", "Jaunumi", "Aktuālā informācija"],
   ["pasakumi", "🗓️", "Kalendārs", "Mēģinājumi un koncerti"],
   ["jubilari", "🎂", "Jubilāri", "Vārda un dzimšanas dienas"],
+  ["dejas", "💃", "Dejas", "Repertuārs un video"],
   ["albumi", "📷", "Foto galerijas", "Kopīgie piedzīvojumi"],
 ];
 const quickHtml = (extra = []) => `<div class="quick">${[...QUICK_LINKS, ...extra]
@@ -859,15 +872,62 @@ function renderJubilari(readOnlyData = null) {
 }
 
 /* ----- Fotoalbumi ----- */
+const isVideo = p => p.media_type === "video" ||
+  /\.(mp4|webm|mov|m4v)$/i.test(p.storage_path || "");
+function videoEmbed(url) {
+  if (!url) return "";
+  let m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+  if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
+  m = url.match(/vimeo\.com\/(\d+)/);
+  if (m) return `https://player.vimeo.com/video/${m[1]}`;
+  return "";
+}
+function danceVideoHtml(d) {
+  const embed = videoEmbed(d.video_url);
+  if (embed) return `<div class="video-wrap"><iframe src="${esc(embed)}" allowfullscreen
+    loading="lazy" title="${esc(d.title)}"></iframe></div>`;
+  const src = imgSrc(d.video_path);
+  if (src) return `<div class="video-wrap"><video controls preload="metadata" src="${esc(src)}"></video></div>`;
+  if (d.video_url) return `<p><a href="${esc(d.video_url)}" target="_blank" rel="noopener">Skatīties video ↗</a></p>`;
+  return "";
+}
+function renderDances() {
+  const q = state.ui.danceQ.toLowerCase();
+  const dances = state.data.dances.filter(d =>
+    !q || `${d.title} ${d.choreographer} ${d.music} ${d.description}`.toLowerCase().includes(q));
+  view().innerHTML = pageHead("Dejas", "Kolektīva repertuārs un deju video",
+      addBtn("dances", "+ Pievienot deju")) +
+    `<div class="toolbar"><input type="search" id="dance-q" placeholder="Meklēt deju…"
+       value="${esc(state.ui.danceQ)}"></div>` +
+    (dances.length ? `<div class="grid">${dances.map(d => `
+      <article class="card">
+        ${danceVideoHtml(d)}
+        <div class="body">
+          <h3>${esc(d.title)}</h3>
+          ${d.choreographer ? `<p><b>Horeogrāfs:</b> ${esc(d.choreographer)}</p>` : ""}
+          ${d.music ? `<p><b>Mūzika:</b> ${esc(d.music)}</p>` : ""}
+          ${d.description ? `<p>${esc(d.description)}</p>` : ""}
+          ${adminButtons("dances", d)}
+        </div></article>`).join("")}</div>`
+    : `<div class="card empty">Dejas vēl nav pievienotas.${isAdmin() ? " Pievieno pirmo ar pogu augšā!" : ""}</div>`);
+  bindAddButtons(view());
+  bindAdminButtons(view(), findRow);
+  $("#dance-q").addEventListener("input", e => {
+    state.ui.danceQ = e.target.value;
+    const pos = e.target.selectionStart;
+    renderDances();
+    const input = $("#dance-q"); input.focus(); input.setSelectionRange(pos, pos);
+  });
+}
 function renderAlbums() {
   if (state.ui.albumId) return renderAlbumDetail(state.ui.albumId);
   const albums = state.data.albums;
-  view().innerHTML = pageHead("Fotoalbumi", "Fotogrāfijas no koncertiem, skatēm un kolektīva pasākumiem",
+  view().innerHTML = pageHead("Albumi", "Fotogrāfijas un video no koncertiem, skatēm un kolektīva pasākumiem",
       addBtn("albums", "+ Izveidot albumu")) +
     (albums.length ? `<div class="grid">${albums.map(a => {
       const count = state.data.photos.filter(p => p.album_id === a.id).length;
-      const cover = imgSrc(a.cover_path) ||
-        imgSrc(state.data.photos.find(p => p.album_id === a.id)?.storage_path);
+      const coverPhoto = state.data.photos.find(p => p.album_id === a.id && !isVideo(p));
+      const cover = imgSrc(a.cover_path) || imgSrc(coverPhoto?.storage_path);
       return `<article class="card album-card">
         ${cover ? `<img class="cover" src="${esc(cover)}" alt="" loading="lazy">`
                 : `<div class="cover-placeholder">📷</div>`}
@@ -875,7 +935,7 @@ function renderAlbums() {
           <div class="when">${a.event_date ? esc(fmtDate(a.event_date)) : ""}</div>
           <h3>${esc(a.title)}</h3>
           ${a.description ? `<p>${esc(a.description.slice(0, 140))}</p>` : ""}
-          <p class="att-counts">${count} fotogrāfijas</p>
+          <p class="att-counts">${count} foto un video</p>
           <div class="card-actions">
             <button class="btn btn-small btn-primary" data-open-album="${a.id}">Atvērt albumu</button>
             ${a.external_url ? `<a class="btn btn-small" href="${esc(a.external_url)}" target="_blank" rel="noopener">Ārējais albums ↗</a>` : ""}
@@ -899,17 +959,21 @@ function renderAlbumDetail(id) {
     ${pageHead(a.title, [a.event_date ? fmtDate(a.event_date) : "", a.description || ""]
         .filter(Boolean).join(" · "),
       (a.external_url ? `<a class="btn" href="${esc(a.external_url)}" target="_blank" rel="noopener">Ārējais albums ↗</a>` : "") +
-      (isAdmin() ? `<label class="btn btn-primary" style="cursor:pointer">+ Augšupielādēt foto
-        <input type="file" id="photo-upload" accept="image/*" multiple hidden></label>` : ""))}
+      (isAdmin() ? `<label class="btn btn-primary" style="cursor:pointer">+ Augšupielādēt foto / video
+        <input type="file" id="photo-upload" accept="image/*,video/*" multiple hidden></label>` : ""))}
     ${photos.length ? `<div class="photo-grid">${photos.map((p, i) => `
       <figure>
-        <img src="${esc(imgSrc(p.storage_path))}" alt="${esc(p.caption || a.title)}" loading="lazy" data-photo="${i}">
+        ${isVideo(p)
+          ? `<div class="video-thumb" data-photo="${i}">
+               <video src="${esc(imgSrc(p.storage_path))}" preload="metadata" muted playsinline></video>
+               <span class="play-badge">▶</span></div>`
+          : `<img src="${esc(imgSrc(p.storage_path))}" alt="${esc(p.caption || a.title)}" loading="lazy" data-photo="${i}">`}
         ${isAdmin() ? `<div class="photo-tools">
-          <button data-cover="${p.id}" title="Padarīt par vāka attēlu">Vāks</button>
-          <button data-del-photo="${p.id}" title="Dzēst fotogrāfiju">Dzēst</button></div>` : ""}
+          ${isVideo(p) ? "" : `<button data-cover="${p.id}" title="Padarīt par vāka attēlu">Vāks</button>`}
+          <button data-del-photo="${p.id}" title="Dzēst">Dzēst</button></div>` : ""}
         ${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}
       </figure>`).join("")}</div>`
-    : `<div class="card empty">Šajā albumā vēl nav fotogrāfiju.${isAdmin() ? " Augšupielādē pirmās!" : ""}</div>`}
+    : `<div class="card empty">Šajā albumā vēl nav foto vai video.${isAdmin() ? " Augšupielādē pirmos!" : ""}</div>`}
     ${adminButtons("albums", a)}`;
   $("#album-back").addEventListener("click", () => { state.ui.albumId = null; renderAlbums(); });
   bindAdminButtons(view(), findRow);
@@ -919,16 +983,17 @@ function renderAlbumDetail(id) {
     $("#photo-upload").addEventListener("change", async e => {
       const files = [...e.target.files];
       if (!files.length) return;
-      toast(`Augšupielādē ${files.length} fotogrāfijas…`);
+      toast(`Augšupielādē ${files.length} failus…`);
       try {
         for (const [i, file] of files.entries()) {
           const path = await uploadFile(file, `albums/${id}`);
           const { error } = await sb.from("album_photos").insert({
-            album_id: id, storage_path: path, sort_order: photos.length + i });
+            album_id: id, storage_path: path, sort_order: photos.length + i,
+            media_type: file.type.startsWith("video/") ? "video" : "photo" });
           if (error) throw error;
         }
         await audit("create", "album_photos", id, { count: files.length });
-        toast("Fotogrāfijas augšupielādētas.");
+        toast("Faili augšupielādēti.");
         await loadData(); renderAlbums();
       } catch (ex) { toast("Augšupielāde neizdevās: " + ex.message, true); }
     });
@@ -942,12 +1007,12 @@ function renderAlbumDetail(id) {
     }));
     $$("[data-del-photo]", view()).forEach(b => b.addEventListener("click", async () => {
       const photo = state.data.photos.find(p => p.id === b.dataset.delPhoto);
-      if (!await confirmModal("Dzēst fotogrāfiju?", "Fotogrāfija tiks dzēsta no albuma un krātuves.")) return;
+      if (!await confirmModal("Dzēst failu?", "Fails tiks dzēsts no albuma un krātuves.")) return;
       const { error } = await sb.from("album_photos").delete().eq("id", photo.id);
       if (error) { toast(error.message, true); return; }
       await removeFiles([photo.storage_path]);
       await audit("delete", "album_photos", photo.id, {});
-      toast("Fotogrāfija dzēsta.");
+      toast("Fails dzēsts.");
       await loadData(); renderAlbums();
     }));
   }
@@ -962,7 +1027,9 @@ function drawLightbox() {
   const p = photos[index];
   const url = imgSrc(p.storage_path);
   $("#lightbox-root").innerHTML = `<div class="lightbox" id="lightbox">
-    <img src="${esc(url)}" alt="${esc(p.caption || "")}">
+    ${isVideo(p)
+      ? `<video src="${esc(url)}" controls autoplay playsinline></video>`
+      : `<img src="${esc(url)}" alt="${esc(p.caption || "")}">`}
     <div class="lb-bar">
       <button id="lb-prev">← Iepriekšējā</button>
       <span>${index + 1} / ${photos.length}${p.caption ? " · " + esc(p.caption) : ""}</span>
@@ -1081,7 +1148,7 @@ function renderProfile() {
 /* ----- Administrēšana ----- */
 const ADMIN_TABS = [
   ["parskats", "Pārskats"], ["jaunumi", "Jaunumi"], ["pasakumi", "Pasākumi"],
-  ["jubilari", "Jubilāri"], ["albumi", "Albumi"], ["biedri", "Biedri"],
+  ["dejas", "Dejas"], ["jubilari", "Jubilāri"], ["albumi", "Albumi"], ["biedri", "Biedri"],
   ["lietotaji", "Lietotāji"], ["iestatijumi", "Iestatījumi"], ["vesture", "Darbību vēsture"],
 ];
 function adminTable(rows, cols, entity) {
@@ -1141,6 +1208,11 @@ function renderAdmin() {
         [["Vārds", r => `<b>${esc(r.full_name)}</b>`],
          ["Svētki", r => r.kind === "vardadiena" ? "Vārda diena" : "Dzimšanas diena"],
          ["Datums", r => esc(fmtDayMonth(r.day, r.month))]], "birthdays");
+  } else if (tab === "dejas") {
+    body = addBtn("dances", "+ Pievienot deju") +
+      adminTable(d.dances, [["Nosaukums", r => `<b>${esc(r.title)}</b>`],
+        ["Horeogrāfs", r => esc(r.choreographer || "—")],
+        ["Video", r => (r.video_path || r.video_url) ? "ir" : "—"]], "dances");
   } else if (tab === "albumi") {
     body = `<div class="toolbar">${addBtn("albums", "+ Izveidot albumu")}</div>` +
       adminTable(d.albums, [["Datums", r => r.event_date ? esc(fmtDate(r.event_date)) : "—"],
@@ -1373,6 +1445,8 @@ function setupGlobalSearch() {
         .map(m => ({ kind: "Biedrs", label: `${m.first_name} ${m.last_name}`, page: "biedri" })),
       ...d.albums.filter(a => a.title.toLowerCase().includes(q))
         .map(a => ({ kind: "Albums", label: a.title, page: "albumi", id: a.id, type: "albums" })),
+      ...state.data.dances.filter(d => d.title.toLowerCase().includes(q))
+        .map(d => ({ kind: "Deja", label: d.title, page: "dejas" })),
     ].slice(0, 12);
     box.innerHTML = results.length
       ? results.map((r, i) => `<button data-sr="${i}"><span class="sr-kind">${esc(r.kind)}</span><span>${esc(r.label)}</span></button>`).join("")
@@ -1537,7 +1611,7 @@ function render() {
     return renderWaitingApproval();
   renderNav();
   const pages = { sakums: renderHome, aktuals: renderNews, pasakumi: renderEvents,
-    jubilari: () => renderJubilari(), albumi: renderAlbums, biedri: renderMembers,
+    dejas: renderDances, jubilari: () => renderJubilari(), albumi: renderAlbums, biedri: renderMembers,
     profils: renderProfile, admin: renderAdmin };
   (pages[state.page] || renderHome)();
   document.title = ({ sakums: "Sākums", aktuals: "Aktuāli", pasakumi: "Pasākumi",
