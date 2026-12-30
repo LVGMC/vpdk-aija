@@ -40,3 +40,7 @@ create or replace view public.public_attendance_counts as
   from public.event_attendance
   group by event_id, status;
 grant select on public.public_attendance_counts to anon, authenticated;
+
+-- Dejotāju telefons un e-pasts ir izvēles lauki.
+alter table public.members alter column phone drop not null;
+alter table public.members alter column email drop not null;

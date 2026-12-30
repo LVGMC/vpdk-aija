@@ -375,7 +375,9 @@ function openEntityForm(entityKey, row = null) {
         if (f.type === "number") val = val === "" ? null : Number(val);
         if (f.type === "datetime-local") val = val === "" ? null : new Date(val).toISOString();
         if (f.type === "date") val = val === "" ? null : val;
-        payload[f.name] = val === "" && f.type !== "text" && f.type !== "textarea" ? null : val;
+        // Tukši izvēles lauki (telefons, e-pasts u.c.) saglabājas kā tukšs teksts,
+        // nevis null — datubāzes kolonnas ir NOT NULL.
+        payload[f.name] = val;
       }
       if (entityKey === "news" && !row) payload.author_id = state.user.id;
       if (entityKey === "news" && !payload.published_at) payload.published_at = new Date().toISOString();
