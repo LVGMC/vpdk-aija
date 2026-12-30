@@ -42,7 +42,7 @@ const DOW = ["Pirmdiena","Otrdiena","Trešdiena","Ceturtdiena","Piektdiena","Ses
 const state = {
   user: null, profile: null, page: "sakums", recovery: false,
   data: { news: [], events: [], attendance: [], birthdays: [], members: [], albums: [],
-          photos: [], notifications: [], reads: [], profiles: [], invitations: [],
+          photos: [], notifications: [], reads: [], profiles: [], invitations: [], attendanceCounts: [],
           audit: [], settings: {} },
   signed: new Map(), // storage_path -> signed URL
   ui: { newsQ: "", eventQ: "", eventType: "all", eventView: "list",
@@ -132,7 +132,8 @@ async function removeFiles(paths) {
 
 /* ---------- Datu ielāde ---------- */
 async function loadData() {
-  if (!sb || !isMember()) return;
+  if (!sb) return;
+  const member = isMember();
   const q = (table, build) => {
     let query = sb.from(table).select("*");
     if (build) query = build(query);
@@ -141,21 +142,28 @@ async function loadData() {
       return data || [];
     });
   };
-  const [news, events, attendance, birthdays, members, albums, photos,
+  const [news, events, attendance, attendanceCounts, birthdays, members, albums, photos,
          notifications, reads, settingsRows] = await Promise.all([
     q("news", x => x.order("published_at", { ascending: false })),
     q("events", x => x.order("starts_at", { ascending: true })),
-    q("event_attendance"),
+    member ? q("event_attendance") : Promise.resolve([]),
+    q("public_attendance_counts"),
     q("birthdays", x => x.order("month").order("day")),
-    q("members", x => x.order("first_name")),
+    // Kontakti (telefons, e-pasts) tikai ielogotiem biedriem; skatītājiem
+    // publiskais skats ar vārdiem, lomām un fotogrāfijām.
+    q(member ? "members" : "public_members", x => x.order("first_name")),
     q("albums", x => x.order("event_date", { ascending: false, nullsFirst: false })),
     q("album_photos", x => x.order("sort_order").order("created_at")),
-    q("notifications", x => x.order("created_at", { ascending: false }).limit(50)),
-    q("notification_reads", x => x.eq("user_id", state.user.id)),
+    member ? q("notifications", x => x.order("created_at", { ascending: false }).limit(50))
+           : Promise.resolve([]),
+    member ? q("notification_reads", x => x.eq("user_id", state.user.id))
+           : Promise.resolve([]),
     q("settings"),
   ]);
-  Object.assign(state.data, { news, events, attendance, birthdays, members,
-    albums, photos, notifications, reads });
+  Object.assign(state.data, { news, events, attendance, attendanceCounts,
+    // Kamēr datubāzē nav publiskās skatīšanās tiesību, rāda esošo sarakstu.
+    birthdays: birthdays.length ? birthdays : SEED_BIRTHDAYS,
+    members, albums, photos, notifications, reads });
   state.data.settings = Object.fromEntries(settingsRows.map(r => [r.key, r.value]));
   if (isAdmin()) {
     const [profiles, invitations, audit] = await Promise.all([
@@ -190,9 +198,9 @@ async function notify(title, body, linkPage) {
 /* ---------- Navigācija un maršrutēšana ---------- */
 const PAGES = [
   ["sakums", "Sākums"], ["aktuals", "Aktuāli"], ["pasakumi", "Pasākumi"],
-  ["jubilari", "Jubilāri"], ["albumi", "Albumi"],
+  ["jubilari", "Jubilāri"], ["albumi", "Albumi"], ["biedri", "Biedri"],
 ];
-const MEMBER_PAGES = [["biedri", "Biedri"], ["profils", "Mans profils"]];
+const MEMBER_PAGES = [["profils", "Mans profils"]];
 const OLD_HASH = { aktual: "aktuals", aktuals: "aktuals", sakums: "sakums",
   pasakumi: "pasakumi", jubilari: "jubilari", albumi: "albumi", biedri: "biedri" };
 function currentPageFromHash() {
@@ -205,7 +213,7 @@ function go(page) {
   location.hash = "#/" + page;
 }
 function renderNav() {
-  const pages = [...PAGES, ...(isMember() ? MEMBER_PAGES : []),
+  const pages = [...PAGES, ...(state.user ? MEMBER_PAGES : []),
     ...(isAdmin() ? [["admin", "Administrēšana"]] : [])];
   $("#main-nav").innerHTML = pages.map(([id, label]) =>
     `<a href="#/${id}" data-page="${id}" class="${state.page === id ? "active" : ""}"
@@ -216,7 +224,7 @@ function renderChrome() {
   $("#login-open").hidden = logged;
   $("#logout").hidden = !logged;
   $("#bell").hidden = !isMember();
-  $("#global-search-wrap").hidden = !isMember();
+  $("#global-search-wrap").hidden = !CONFIGURED;
   $("#auth-status").textContent = !logged ? "Skatīšanās režīms"
     : isAdmin() ? "Administrators"
     : isMember() ? (state.profile.full_name || state.user.email)
@@ -558,10 +566,18 @@ function renderNews() {
 
 /* ----- Pasākumi un kalendārs ----- */
 const attendanceFor = eventId => state.data.attendance.filter(a => a.event_id === eventId);
+function attendanceCounts(eventId) {
+  const counts = { yes: 0, no: 0, maybe: 0 };
+  const rows = attendanceFor(eventId);
+  if (rows.length || isMember()) rows.forEach(a => counts[a.status]++);
+  else state.data.attendanceCounts
+    .filter(c => c.event_id === eventId)
+    .forEach(c => { counts[c.status] = c.total; });
+  return counts;
+}
 const myAttendance = eventId => attendanceFor(eventId).find(a => a.user_id === state.user?.id);
 function eventCard(e) {
-  const att = attendanceFor(e.id);
-  const yes = att.filter(a => a.status === "yes").length;
+  const yes = attendanceCounts(e.id).yes;
   return `<article class="card">
     <div class="when">${esc(fmtDateTime(e.starts_at))}${e.ends_at ? " – " + esc(fmtDateTime(e.ends_at)) : ""}
       <span class="tag">${esc(EVENT_TYPES[e.event_type] || "Pasākums")}</span></div>
@@ -714,8 +730,7 @@ function openEventDetail(id) {
   const e = findRow("events", id);
   if (!e) return;
   const att = attendanceFor(id);
-  const counts = { yes: 0, no: 0, maybe: 0 };
-  att.forEach(a => counts[a.status]++);
+  const counts = attendanceCounts(id);
   const mine = myAttendance(id)?.status;
   const img = imgSrc(e.image_path);
   const nameOf = uid => {
@@ -738,11 +753,11 @@ function openEventDetail(id) {
     ${e.description ? `<p>${nl2br(e.description)}</p>` : ""}
     ${e.extra_info ? `<p><b>Papildu informācija:</b><br>${nl2br(e.extra_info)}</p>` : ""}
     ${e.attachment_path ? `<p><a class="btn" href="${esc(imgSrc(e.attachment_path))}" target="_blank" rel="noopener">📎 ${esc(e.attachment_name || "Pielikums")}</a></p>` : ""}
-    <h3>Vai piedalīsies?</h3>
+    ${isMember() ? `<h3>Vai piedalīsies?</h3>
     <div class="attendance">
       ${[["yes","Piedalīšos"],["no","Nepiedalīšos"],["maybe","Vēl nezinu"]].map(([val, lab]) =>
         `<button data-att="${val}" class="${mine === val ? "sel-" + val : ""}">${lab}</button>`).join("")}
-    </div>
+    </div>` : ""}
     <p class="att-counts">Piedalīsies: <b>${counts.yes}</b> · Nepiedalīsies: <b>${counts.no}</b> · Vēl nezina: <b>${counts.maybe}</b></p>
     ${attList}
     ${isAdmin() ? `<div class="card-actions">
@@ -972,7 +987,8 @@ function renderMembers() {
   const items = state.data.members.filter(m =>
     !q || `${m.first_name} ${m.last_name} ${m.group_role}`.toLowerCase().includes(q));
   view().innerHTML = pageHead("Kolektīva biedri",
-      "Kontaktinformācija redzama tikai ielogojušamies biedriem",
+      isMember() ? "Kolektīva biedru saraksts ar kontaktiem"
+                 : "Kolektīva biedru saraksts",
       addBtn("members", "+ Pievienot biedru")) + `
     <div class="toolbar"><input class="search" id="member-search" type="search"
       placeholder="Meklēt pēc vārda…" value="${esc(state.ui.memberQ)}" aria-label="Meklēt biedru"></div>
@@ -986,11 +1002,11 @@ function renderMembers() {
         ${m.group_role ? `<span class="tag">${esc(m.group_role)}</span>` : ""}
         ${!m.is_active ? `<span class="tag">Neaktīvs</span>` : ""}
         <p class="contact">
-          ${m.phone ? `<a href="tel:${esc(m.phone.replace(/\s/g, ""))}">📞 ${esc(m.phone)}</a><br>` : ""}
-          ${m.email ? `<a href="mailto:${esc(m.email)}">✉️ ${esc(m.email)}</a><br>` : ""}
+          ${isMember() && m.phone ? `<a href="tel:${esc(m.phone.replace(/\s/g, ""))}">📞 ${esc(m.phone)}</a><br>` : ""}
+          ${isMember() && m.email ? `<a href="mailto:${esc(m.email)}">✉️ ${esc(m.email)}</a><br>` : ""}
           ${m.joined_on ? `<small>Kolektīvā kopš ${esc(fmtDate(m.joined_on))}</small>` : ""}
         </p>
-        ${m.notes ? `<p>${esc(m.notes)}</p>` : ""}
+        ${isMember() && m.notes ? `<p>${esc(m.notes)}</p>` : ""}
         ${adminButtons("members", m)}
       </article>`;
     }).join("")}</div>`
@@ -1373,7 +1389,7 @@ function setupGlobalSearch() {
 function renderSetup() {
   const page = state.page;
   if (page === "jubilari") return renderJubilari(SEED_BIRTHDAYS);
-  if (page === "aktuals" || page === "pasakumi" || page === "albumi") {
+  if (page === "aktuals" || page === "pasakumi" || page === "albumi" || page === "biedri") {
     const info = {
       aktuals: ["Aktuāli", "Kolektīva jaunumi un svarīgākā informācija",
         "Jaunumi šeit parādīsies, tiklīdz administrators tos publicēs."],
@@ -1381,6 +1397,8 @@ function renderSetup() {
         "Pasākumu kalendārs šeit parādīsies, tiklīdz administrators pievienos pirmos pasākumus."],
       albumi: ["Albumi", "Fotogrāfijas no koncertiem, skatēm un kolektīva pasākumiem",
         "Fotoalbumi šeit parādīsies, tiklīdz administrators augšupielādēs pirmās fotogrāfijas."],
+      biedri: ["Kolektīva biedri", "Kolektīva biedru saraksts",
+        "Biedru saraksts šeit parādīsies, tiklīdz administrators to pievienos."],
     }[page];
     view().innerHTML = pageHead(info[0], info[1]) +
       `<div class="card empty">${info[2]}</div>`;
@@ -1407,8 +1425,8 @@ function renderLogin() {
       <div class="eyebrow" style="text-transform:uppercase;letter-spacing:.18em;font-size:.74rem;color:var(--gold);font-weight:750">
         VPDK Aija · Kolektīva portāls</div>
       <h1>Ielogoties</h1>
-      <p class="modal-sub">Portāls paredzēts kolektīva biedriem. Kontu izveido administrators —
-      ja tev vēl nav piekļuves, sazinies ar kolektīva vadību.</p>
+      <p class="modal-sub">Saturu skatīties var bez ielogošanās. Ielogošanās paredzēta
+      administratoram, kurš pievieno un labo informāciju.</p>
       <form id="login-form">
         <label class="field"><span>E-pasts</span>
           <input type="email" name="email" autocomplete="username" required placeholder="vards@epasts.lv"></label>
@@ -1508,8 +1526,10 @@ function render() {
   renderChrome();
   if (!CONFIGURED || !sb) return renderSetup();
   if (state.recovery) return renderRecovery();
-  if (!state.user) return renderLogin();
-  if (!isMember()) return renderWaitingApproval();
+  if (!state.user && (state.page === "profils" || state.page === "admin"))
+    return renderLogin();
+  if (state.user && !isMember() && (state.page === "profils" || state.page === "admin"))
+    return renderWaitingApproval();
   renderNav();
   const pages = { sakums: renderHome, aktuals: renderNews, pasakumi: renderEvents,
     jubilari: () => renderJubilari(), albumi: renderAlbums, biedri: renderMembers,
@@ -1528,8 +1548,8 @@ async function refreshSession() {
     const { data: profile } = await sb.from("profiles")
       .select("*").eq("id", state.user.id).single();
     state.profile = profile || { role: "visitor", is_active: true, full_name: "" };
-    if (isMember()) await loadData();
   }
+  await loadData();
   render();
 }
 
@@ -1555,17 +1575,16 @@ function init() {
       $$("[data-x]", m).forEach(b => b.addEventListener("click", closeModal));
       return;
     }
-    location.hash = "#/sakums";
-    renderLogin();
+    if (currentPageFromHash() === "profils") render();
+    else location.hash = "#/profils";
   });
   $("#logout").addEventListener("click", async () => {
     if (sb) await sb.auth.signOut();
     state.user = null; state.profile = null;
-    state.data = { news: [], events: [], attendance: [], birthdays: [], members: [],
-      albums: [], photos: [], notifications: [], reads: [], profiles: [],
-      invitations: [], audit: [], settings: {} };
-    state.signed.clear();
+    state.data.profiles = []; state.data.invitations = []; state.data.audit = [];
+    state.data.notifications = []; state.data.reads = []; state.data.attendance = [];
     location.hash = "#/sakums";
+    await loadData();
     render();
   });
   $("#bell").addEventListener("click", toggleNotifications);

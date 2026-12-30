@@ -363,13 +363,15 @@ drop policy if exists "profiles_delete" on public.profiles;
 create policy "profiles_delete" on public.profiles
   for delete using (public.is_admin());
 
--- --- Satura tabulas: skatīt drīkst biedri, mainīt — tikai administrators. --
+-- --- Satura tabulas: skatīt drīkst visi, mainīt — tikai administrators. --
+-- (members tabula ar kontaktiem paliek tikai biedriem; publiski ir
+--  public_members skats bez telefona un e-pasta.)
 -- (news, events, members, birthdays, albums, album_photos, notifications,
 --  settings — visām vienādi noteikumi.)
 
 drop policy if exists "news_select" on public.news;
 create policy "news_select" on public.news
-  for select using (public.is_member());
+  for select to anon, authenticated using (true);
 drop policy if exists "news_insert" on public.news;
 create policy "news_insert" on public.news
   for insert with check (public.is_admin());
@@ -382,7 +384,7 @@ create policy "news_delete" on public.news
 
 drop policy if exists "events_select" on public.events;
 create policy "events_select" on public.events
-  for select using (public.is_member());
+  for select to anon, authenticated using (true);
 drop policy if exists "events_insert" on public.events;
 create policy "events_insert" on public.events
   for insert with check (public.is_admin());
@@ -408,7 +410,7 @@ create policy "members_delete" on public.members
 
 drop policy if exists "birthdays_select" on public.birthdays;
 create policy "birthdays_select" on public.birthdays
-  for select using (public.is_member());
+  for select to anon, authenticated using (true);
 drop policy if exists "birthdays_insert" on public.birthdays;
 create policy "birthdays_insert" on public.birthdays
   for insert with check (public.is_admin());
@@ -421,7 +423,7 @@ create policy "birthdays_delete" on public.birthdays
 
 drop policy if exists "albums_select" on public.albums;
 create policy "albums_select" on public.albums
-  for select using (public.is_member());
+  for select to anon, authenticated using (true);
 drop policy if exists "albums_insert" on public.albums;
 create policy "albums_insert" on public.albums
   for insert with check (public.is_admin());
@@ -434,7 +436,7 @@ create policy "albums_delete" on public.albums
 
 drop policy if exists "album_photos_select" on public.album_photos;
 create policy "album_photos_select" on public.album_photos
-  for select using (public.is_member());
+  for select to anon, authenticated using (true);
 drop policy if exists "album_photos_insert" on public.album_photos;
 create policy "album_photos_insert" on public.album_photos
   for insert with check (public.is_admin());
@@ -447,7 +449,7 @@ create policy "album_photos_delete" on public.album_photos
 
 drop policy if exists "notifications_select" on public.notifications;
 create policy "notifications_select" on public.notifications
-  for select using (public.is_member());
+  for select to anon, authenticated using (true);
 drop policy if exists "notifications_insert" on public.notifications;
 create policy "notifications_insert" on public.notifications
   for insert with check (public.is_admin());
@@ -460,7 +462,7 @@ create policy "notifications_delete" on public.notifications
 
 drop policy if exists "settings_select" on public.settings;
 create policy "settings_select" on public.settings
-  for select using (public.is_member());
+  for select to anon, authenticated using (true);
 drop policy if exists "settings_insert" on public.settings;
 create policy "settings_insert" on public.settings
   for insert with check (public.is_admin());
@@ -545,7 +547,7 @@ on conflict (id) do nothing;
 
 drop policy if exists "media_select" on storage.objects;
 create policy "media_select" on storage.objects
-  for select using (bucket_id = 'media' and public.is_member());
+  for select to anon, authenticated using (bucket_id = 'media');
 
 drop policy if exists "media_insert" on storage.objects;
 create policy "media_insert" on storage.objects
