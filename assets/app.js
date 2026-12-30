@@ -484,9 +484,12 @@ function renderHome() {
   const site = state.data.settings.site || {};
   const next = upcomingEvents()[0];
   view().innerHTML = `
-    <div class="welcome">
-      <h2>${esc(site.welcome_title || "Sveicināti, dejotāji!")}</h2>
-      <p>${esc(site.welcome_text || "Viss svarīgais kolektīvam vienuviet.")}</p>
+    <div class="home-hero">
+      <img class="hero-img" src="${window.HERO_IMG || ""}" alt="VPDK Aija kolektīvs tautastērpos">
+      <div class="welcome">
+        <h2>${esc(site.welcome_title || "Sveicināti, dejotāji!")}</h2>
+        <p>${esc(site.welcome_text || "Viss svarīgais kolektīvam vienuviet.")}</p>
+      </div>
     </div>
     ${quickHtml([["biedri", "👥", "Biedri", "Kolektīva saraksts"]])}
     ${next ? `<div class="card">
