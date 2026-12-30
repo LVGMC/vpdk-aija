@@ -1,9 +1,7 @@
 // VPDK Aija portāla konfigurācija.
-// Aizpildi pēc Supabase projekta izveides (skat. docs/UZSTADISANA.md):
-//   Supabase > Project Settings > API > Project URL un anon public key.
-// anon key ir paredzēta frontend lietošanai — datus sargā Row Level Security.
-// NEKAD šeit neliec service_role key!
+// Supabase Project URL un publishable (anon) atslēga — paredzētas pārlūkam,
+// datus sargā Row Level Security. NEKAD šeit neliec secret/service_role key!
 window.VPDK_CONFIG = {
-  SUPABASE_URL: "IEVIETO_SUPABASE_PROJECT_URL",
-  SUPABASE_ANON_KEY: "IEVIETO_SUPABASE_ANON_KEY",
+  SUPABASE_URL: "https://thuknlghouybpovrugkk.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_CGUY6Cph7ZwQby__9dSEpg_ASWE_-np",
 };
