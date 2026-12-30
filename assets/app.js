@@ -189,48 +189,38 @@ async function notify(title, body, linkPage) {
 
 /* ---------- Navigācija un maršrutēšana ---------- */
 const PAGES = [
-  ["sakums", "🏠", "Sākums"], ["aktuals", "📣", "Aktuāli"],
-  ["pasakumi", "🗓️", "Pasākumi"], ["jubilari", "🎂", "Jubilāri"],
-  ["albumi", "📷", "Albumi"], ["biedri", "👥", "Biedri"],
-  ["profils", "👤", "Mans profils"],
+  ["sakums", "Sākums"], ["aktuals", "Aktuāli"], ["pasakumi", "Pasākumi"],
+  ["jubilari", "Jubilāri"], ["albumi", "Albumi"],
 ];
+const MEMBER_PAGES = [["biedri", "Biedri"], ["profils", "Mans profils"]];
 const OLD_HASH = { aktual: "aktuals", aktuals: "aktuals", sakums: "sakums",
   pasakumi: "pasakumi", jubilari: "jubilari", albumi: "albumi", biedri: "biedri" };
 function currentPageFromHash() {
   const h = location.hash.replace(/^#\/?/, "").split("?")[0];
   if (h === "admin") return "admin";
-  return OLD_HASH[h] || (PAGES.some(p => p[0] === h) ? h : "sakums");
+  return OLD_HASH[h] || ([...PAGES, ...MEMBER_PAGES].some(p => p[0] === h) ? h : "sakums");
 }
 function go(page) {
   if (currentPageFromHash() === page) { render(); return; }
   location.hash = "#/" + page;
 }
 function renderNav() {
-  const nav = $("#main-nav");
-  if (!isMember()) { nav.innerHTML = ""; $("#sidebar-foot").innerHTML = ""; return; }
-  nav.innerHTML = PAGES.map(([id, ico, label]) =>
-    `<a href="#/${id}" data-page="${id}" class="${state.page === id ? "active" : ""}">
-       <span class="nav-ico">${ico}</span>${label}</a>`).join("") +
-    (isAdmin() ? `<a href="#/admin" data-page="admin" class="${state.page === "admin" ? "active" : ""}">
-       <span class="nav-ico">🛠️</span>Administrēšana</a>` : "");
-  $("#sidebar-foot").innerHTML =
-    `Ielogojies kā <b>${esc(state.profile.full_name || state.user.email)}</b><br>` +
-    `${esc(ROLE_LABELS[state.profile.role] || state.profile.role)}`;
-  $$("#main-nav a").forEach(a => a.addEventListener("click", () => closeSidebar()));
-}
-function closeSidebar() {
-  $("#sidebar").classList.remove("open");
-  $("#sidebar-backdrop").hidden = true;
+  const pages = [...PAGES, ...(isMember() ? MEMBER_PAGES : []),
+    ...(isAdmin() ? [["admin", "Administrēšana"]] : [])];
+  $("#main-nav").innerHTML = pages.map(([id, label]) =>
+    `<a href="#/${id}" data-page="${id}" class="${state.page === id ? "active" : ""}"
+       ${state.page === id ? 'aria-current="page"' : ""}>${label}</a>`).join("");
 }
 function renderChrome() {
   const logged = !!state.user;
-  $("#login-open").hidden = logged || !CONFIGURED;
+  $("#login-open").hidden = logged;
   $("#logout").hidden = !logged;
   $("#bell").hidden = !isMember();
   $("#global-search-wrap").hidden = !isMember();
-  const chip = $("#user-chip");
-  chip.hidden = !logged;
-  if (logged) chip.textContent = state.profile?.full_name || state.user.email;
+  $("#auth-status").textContent = !logged ? "Skatīšanās režīms"
+    : isAdmin() ? "Administrators"
+    : isMember() ? (state.profile.full_name || state.user.email)
+    : "Gaida apstiprinājumu";
   const unread = state.data.notifications.filter(
     n => !state.data.reads.some(r => r.notification_id === n.id)).length;
   const badge = $("#bell-badge");
@@ -250,7 +240,7 @@ function openModal(html, { wide = false } = {}) {
 }
 function closeModal() { $("#modal-root").innerHTML = ""; }
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeModal(); closeLightbox(); closeSidebar(); hideNotifications(); }
+  if (e.key === "Escape") { closeModal(); closeLightbox(); hideNotifications(); }
 });
 function confirmModal(title, text, confirmLabel = "Dzēst") {
   return new Promise(resolve => {
@@ -470,65 +460,39 @@ const upcomingBirthdays = (n) => [...state.data.birthdays]
   .sort((a, b) => birthdayDays(a) - birthdayDays(b) || a.full_name.localeCompare(b.full_name, "lv"))
   .slice(0, n);
 
+const QUICK_LINKS = [
+  ["aktuals", "📣", "Jaunumi", "Aktuālā informācija"],
+  ["pasakumi", "🗓️", "Kalendārs", "Mēģinājumi un koncerti"],
+  ["jubilari", "🎂", "Jubilāri", "Vārda un dzimšanas dienas"],
+  ["albumi", "📷", "Foto galerijas", "Kopīgie piedzīvojumi"],
+];
+const quickHtml = (extra = []) => `<div class="quick">${[...QUICK_LINKS, ...extra]
+  .map(([page, ico, title, sub]) => `<a href="#/${page}">
+    <span class="qicon">${ico}</span><span><b>${title}</b><small>${sub}</small></span></a>`).join("")}</div>`;
+
 function renderHome() {
   const site = state.data.settings.site || {};
   const next = upcomingEvents()[0];
-  const rehearsals = upcomingEvents().filter(e => e.event_type === "rehearsal").slice(0, 4);
-  const latestNews = [...state.data.news]
-    .sort((a, b) => (b.is_important - a.is_important) ||
-      new Date(b.published_at) - new Date(a.published_at)).slice(0, 3);
-  let countdown = "";
-  if (next) {
-    const diff = Math.max(0, new Date(next.starts_at) - Date.now());
-    const d = Math.floor(diff / 86400e3), h = Math.floor(diff / 3600e3) % 24,
-          min = Math.floor(diff / 60e3) % 60;
-    countdown = `<div class="countdown">
-      <div><b>${d}</b><small>dienas</small></div>
-      <div><b>${h}</b><small>stundas</small></div>
-      <div><b>${min}</b><small>minūtes</small></div></div>`;
-  }
   view().innerHTML = `
-    <div class="hero">
-      <div class="eyebrow">Kolektīva iekšējais portāls</div>
-      <h1>${esc(site.welcome_title || "Sveicināti, dejotāji!")}</h1>
-      <p>${esc(site.welcome_text || "Viss svarīgais kolektīvam vienuviet — jaunumi, pasākumi, jubilāri un fotoalbumi.")}</p>
+    <div class="welcome">
+      <h2>${esc(site.welcome_title || "Sveicināti, dejotāji!")}</h2>
+      <p>${esc(site.welcome_text || "Viss svarīgais kolektīvam vienuviet.")}</p>
     </div>
-    <div class="home-grid">
-      <div>
-        <div class="card">
-          <div class="when">Tuvākais pasākums</div>
-          ${next ? `<h3>${esc(next.title)}</h3>
-            <p><b>${esc(fmtDateTime(next.starts_at))}</b>${next.location ? " · " + esc(next.location) : ""}</p>
-            ${next.description ? `<p>${esc(next.description.slice(0, 220))}</p>` : ""}
-            ${countdown}
-            <button class="btn btn-primary" data-open-event="${next.id}">Atvērt un atzīmēt dalību</button>`
-          : `<p class="empty">Tuvākie pasākumi vēl nav pievienoti.</p>`}
-        </div>
-        <div class="section-title"><h2>Jaunākie paziņojumi</h2></div>
-        ${latestNews.length ? latestNews.map(n => newsCard(n, true)).join("")
-          : `<div class="card empty">Jaunumu vēl nav.</div>`}
-        <p><a href="#/aktuals">Visi jaunumi →</a></p>
+    ${quickHtml([["biedri", "👥", "Biedri", "Kolektīva saraksts"]])}
+    ${next ? `<div class="card">
+      <div class="when">Tuvākais pasākums · ${esc(fmtDateTime(next.starts_at))}</div>
+      <h3>${esc(next.title)}</h3>
+      ${next.location ? `<p><b>Vieta:</b> ${esc(next.location)}</p>` : ""}
+      <div class="card-actions">
+        <button class="btn btn-primary" data-open-event="${next.id}">Atvērt un atzīmēt dalību</button>
+        <a class="btn" href="#/pasakumi">Visi pasākumi</a>
       </div>
-      <div>
-        <div class="card">
-          <h3>Tuvākie mēģinājumi</h3>
-          ${rehearsals.length ? `<ul class="mini-list">${rehearsals.map(e => `
-            <li><span class="d">${esc(fmtDate(e.starts_at))}</span>
-              <span>${esc(e.title)}<br><small>${esc(fmtDateTime(e.starts_at).split("plkst. ")[1] || "")}${e.location ? " · " + esc(e.location) : ""}</small></span></li>`).join("")}</ul>`
-          : `<p class="empty">Mēģinājumi vēl nav ieplānoti.</p>`}
-          <p><a href="#/pasakumi">Kalendārs →</a></p>
-        </div>
-        <div class="card">
-          <h3>Tuvākie jubilāri</h3>
-          <ul class="mini-list">${upcomingBirthdays(5).map(b => `
-            <li><span class="d">${esc(fmtDayMonth(b.day, b.month))}</span>
-              <span><b>${esc(b.full_name)}</b><br><small>${b.kind === "vardadiena" ? "vārda diena" : "dzimšanas diena"}</small></span>
-              <span class="days">${esc(daysLabel(birthdayDays(b)))}</span></li>`).join("")}</ul>
-          <p><a href="#/jubilari">Visi jubilāri →</a></p>
-        </div>
-      </div>
-    </div>`;
-  bindNewsCards(view());
+    </div>` : ""}
+    ${isAdmin() ? `<div class="card"><h3>Administrēšana</h3>
+      <p>Administratora piekļuve ir aktīva — saturu vari pievienot un labot katrā sadaļā
+      vai administrēšanas panelī.</p>
+      <div class="card-actions"><a class="btn btn-primary" href="#/admin">Atvērt administrēšanas paneli</a></div>
+    </div>` : ""}`;
   $$("[data-open-event]", view()).forEach(b =>
     b.addEventListener("click", () => openEventDetail(b.dataset.openEvent)));
 }
@@ -1407,33 +1371,35 @@ function setupGlobalSearch() {
 
 /* ----- Pieteikšanās un sākotnējā uzstādīšana ----- */
 function renderSetup() {
+  const page = state.page;
+  if (page === "jubilari") return renderJubilari(SEED_BIRTHDAYS);
+  if (page === "aktuals" || page === "pasakumi" || page === "albumi") {
+    const info = {
+      aktuals: ["Aktuāli", "Kolektīva jaunumi un svarīgākā informācija",
+        "Jaunumi šeit parādīsies, tiklīdz administrators tos publicēs."],
+      pasakumi: ["Pasākumi", "Mēģinājumi, koncerti, skates un kopīgi notikumi",
+        "Pasākumu kalendārs šeit parādīsies, tiklīdz administrators pievienos pirmos pasākumus."],
+      albumi: ["Albumi", "Fotogrāfijas no koncertiem, skatēm un kolektīva pasākumiem",
+        "Fotoalbumi šeit parādīsies, tiklīdz administrators augšupielādēs pirmās fotogrāfijas."],
+    }[page];
+    view().innerHTML = pageHead(info[0], info[1]) +
+      `<div class="card empty">${info[2]}</div>`;
+    return;
+  }
   view().innerHTML = `
-    <div class="hero">
-      <div class="eyebrow">Kolektīva iekšējais portāls</div>
-      <h1>VPDK Aija</h1>
-      <p>Deja · Tradīcijas · Kopā būšana</p>
+    <div class="welcome">
+      <h2>Sveicināti, dejotāji!</h2>
+      <p>Viss svarīgais kolektīvam vienuviet.</p>
     </div>
+    ${quickHtml()}
     <div class="notice">
       <h3>Atlicis viens solis — pieslēgt Supabase</h3>
-      <p>Portāla kods ir gatavs: jaunumi, kalendārs ar dalības atzīmēšanu, jubilāri,
-      fotoalbumi, biedri, administrēšana un lietotāju lomas. Lai dati glabātos datubāzē
-      un biedri varētu ielogoties, jāizveido bezmaksas Supabase projekts un jāieraksta
-      tā adrese un anon atslēga failā <code>assets/config.js</code>.</p>
-      <p>Detalizēta instrukcija soli pa solim: <code>docs/UZSTADISANA.md</code> repozitorijā.
-      Datubāzes izveidei pietiek palaist vienu failu: <code>supabase/schema.sql</code>
-      (tajā jau ir arī esošais jubilāru saraksts).</p>
-    </div>
-    <div class="section-title"><h2>Jubilāri</h2></div>
-    <div id="setup-jubilari"></div>`;
-  const holder = $("#setup-jubilari");
-  const next5 = [...SEED_BIRTHDAYS].sort((a, b) => birthdayDays(a) - birthdayDays(b)).slice(0, 5);
-  holder.innerHTML = `<div class="card"><h3>Tuvākie jubilāri</h3>
-    <ul class="mini-list">${next5.map(b => `
-      <li><span class="d">${esc(fmtDayMonth(b.day, b.month))}</span>
-        <span><b>${esc(b.full_name)}</b> — ${b.kind === "vardadiena" ? "vārda diena" : "dzimšanas diena"}</span>
-        <span class="days">${esc(daysLabel(birthdayDays(b)))}</span></li>`).join("")}</ul></div>` +
-    birthdaysTable([...SEED_BIRTHDAYS].sort((a, b) => birthdayDays(a) - birthdayDays(b)),
-      { readOnly: true });
+      <p>Lapa un visas sadaļas ir gatavas. Lai biedri varētu ielogoties un
+      administrators pievienot jaunumus, pasākumus un bildes, jāizveido bezmaksas
+      Supabase projekts pēc instrukcijas <code>docs/UZSTADISANA.md</code> repozitorijā
+      un jāieraksta tā adrese failā <code>assets/config.js</code>.
+      Jubilāru saraksts jau ir pieejams sadaļā <a href="#/jubilari">Jubilāri</a>.</p>
+    </div>`;
 }
 function renderLogin() {
   view().innerHTML = `
@@ -1538,12 +1504,12 @@ function renderWaitingApproval() {
 
 /* ----- Galvenais renderētājs ----- */
 function render() {
+  state.page = currentPageFromHash();
   renderChrome();
   if (!CONFIGURED || !sb) return renderSetup();
   if (state.recovery) return renderRecovery();
   if (!state.user) return renderLogin();
   if (!isMember()) return renderWaitingApproval();
-  state.page = currentPageFromHash();
   renderNav();
   const pages = { sakums: renderHome, aktuals: renderNews, pasakumi: renderEvents,
     jubilari: () => renderJubilari(), albumi: renderAlbums, biedri: renderMembers,
@@ -1576,12 +1542,22 @@ function init() {
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem("vpdk-theme", next); } catch (e) {}
   });
-  $("#nav-toggle").addEventListener("click", () => {
-    const open = $("#sidebar").classList.toggle("open");
-    $("#sidebar-backdrop").hidden = !open;
+  $("#login-open").addEventListener("click", () => {
+    if (!CONFIGURED || !sb) {
+      const m = openModal(`
+        <div class="modal-head"><h2>Ielogoties</h2>
+          <button class="close-x" data-x aria-label="Aizvērt">×</button></div>
+        <p class="modal-sub">Ielogošanās būs pieejama, tiklīdz būs pieslēgts Supabase
+        projekts (skat. <code>docs/UZSTADISANA.md</code> repozitorijā). Tikmēr vari
+        apskatīt sadaļas augšējā izvēlnē — jubilāru saraksts jau darbojas.</p>
+        <div class="modal-foot"><span class="right">
+          <button class="btn btn-primary" data-x>Sapratu</button></span></div>`);
+      $$("[data-x]", m).forEach(b => b.addEventListener("click", closeModal));
+      return;
+    }
+    location.hash = "#/sakums";
+    renderLogin();
   });
-  $("#sidebar-backdrop").addEventListener("click", closeSidebar);
-  $("#login-open").addEventListener("click", () => { location.hash = "#/sakums"; renderLogin(); });
   $("#logout").addEventListener("click", async () => {
     if (sb) await sb.auth.signOut();
     state.user = null; state.profile = null;

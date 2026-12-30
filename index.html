@@ -20,35 +20,36 @@
 <body>
 <div class="topline" aria-hidden="true"></div>
 
-<header class="topbar">
-  <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Izvēlne">☰</button>
-  <a class="brand" href="#/sakums">
-    <span class="brand-mark" aria-hidden="true">✳</span>
-    <span class="brand-text"><strong>VPDK Aija</strong><small>Kolektīva portāls</small></span>
-  </a>
-  <div class="global-search" id="global-search-wrap" hidden>
-    <input id="global-search" type="search" placeholder="Meklēt jaunumos, pasākumos, biedros…" aria-label="Meklēt portālā" autocomplete="off">
-    <div class="search-results" id="search-results" hidden></div>
-  </div>
-  <div class="topbar-actions">
-    <button class="icon-btn" id="theme-toggle" aria-label="Tumšais/gaišais režīms" title="Tumšais/gaišais režīms">◐</button>
-    <button class="icon-btn bell" id="bell" aria-label="Paziņojumi" title="Paziņojumi" hidden>🔔<span class="badge" id="bell-badge" hidden></span></button>
-    <span class="user-chip" id="user-chip" hidden></span>
-    <button class="btn btn-gold" id="login-open">Ielogoties</button>
-    <button class="btn btn-ghost-light" id="logout" hidden>Iziet</button>
+<header class="site-header">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow">Kolektīva iekšējais portāls</div>
+      <h1><a href="#/sakums" class="hero-title">VPDK Aija</a></h1>
+      <p>Deja · Tradīcijas · Kopā būšana</p>
+    </div>
+    <div class="hero-mark" aria-hidden="true">✳</div>
   </div>
 </header>
 
-<div class="layout">
-  <aside class="sidebar" id="sidebar">
-    <nav id="main-nav" aria-label="Galvenā navigācija"></nav>
-    <div class="sidebar-foot" id="sidebar-foot"></div>
-  </aside>
-  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
-  <main class="content" id="view" tabindex="-1">
-    <div class="loading">Ielādē…</div>
-  </main>
-</div>
+<nav class="mainnav" aria-label="Galvenā navigācija">
+  <div class="navinner">
+    <div class="nav-links" id="main-nav"></div>
+    <span class="navspacer"></span>
+    <div class="global-search" id="global-search-wrap" hidden>
+      <input id="global-search" type="search" placeholder="Meklēt…" aria-label="Meklēt portālā" autocomplete="off">
+      <div class="search-results" id="search-results" hidden></div>
+    </div>
+    <span class="status" id="auth-status">Skatīšanās režīms</span>
+    <button class="icon-btn" id="theme-toggle" aria-label="Tumšais/gaišais režīms" title="Tumšais/gaišais režīms">◐</button>
+    <button class="icon-btn bell" id="bell" aria-label="Paziņojumi" title="Paziņojumi" hidden>🔔<span class="badge" id="bell-badge" hidden></span></button>
+    <button class="btn btn-gold" id="login-open">Ielogoties</button>
+    <button class="btn btn-ghost-light" id="logout" hidden>Iziet</button>
+  </div>
+</nav>
+
+<main class="content" id="view" tabindex="-1">
+  <div class="loading">Ielādē…</div>
+</main>
 
 <footer class="footer">VPDK Aija · Iekšējai lietošanai · <span id="footer-date"></span></footer>
 
